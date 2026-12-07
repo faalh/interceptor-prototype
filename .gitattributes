@@ -1,0 +1,8 @@
+# Automatically detect text files
+* text=auto
+
+# Use LF for source code and project files
+*.rs text eol=lf
+*.toml text eol=lf
+*.lock text eol=lf
+*.md text eol=lf

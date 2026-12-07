@@ -1,0 +1,79 @@
+#[derive(Debug, PartialEq)]
+pub struct FuelTank {
+    capacity: f64,
+    remaining: f64,
+}
+
+impl FuelTank {
+    pub fn new(capacity: f64, initial_fuel: f64) -> Result<Self, &'static str> {
+        if !capacity.is_finite() || capacity <= 0.0 {
+            return Err("fuel tank should have some finite positive capacity");
+        }
+        if !initial_fuel.is_finite() || initial_fuel < 0.0 {
+            return Err("fuel tank can't have negative or inifinite amount of fuel");
+        }
+        if initial_fuel > capacity {
+            return Err("amount of fuel should not exceed tank capacity");
+        }
+
+        Ok(Self {
+            capacity,
+            remaining: initial_fuel,
+        })
+    }
+
+    pub fn consume(&mut self, amount: f64) -> Result<(), &'static str> {
+        if !amount.is_finite() || amount < 0.0 {
+            return Err("can't consume negative or infinite amount of fulel");
+        }
+        if amount > self.remaining {
+            return Err("not enought fuel");
+        }
+
+        self.remaining -= amount;
+        Ok(())
+    }
+
+    pub fn capacity(&self) -> f64 {
+        self.capacity
+    }
+
+    pub fn remaining(&self) -> f64 {
+        self.remaining
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.remaining == 0.0
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn test_fuel_tank_new() {
+        assert!(FuelTank::new(1000.0, 500.0).is_ok());
+        assert!(FuelTank::new(1000.0, -500.0).is_err());
+        assert!(FuelTank::new(1000.0, 2500.0).is_err());
+        assert!(FuelTank::new(f64::NAN, 2500.0).is_err());
+        assert!(FuelTank::new(0.0, 0.0).is_err());
+        assert!(FuelTank::new(1000.0, f64::NAN).is_err());
+    }
+
+    #[test]
+    fn test_fuel_tank_consume() {
+        let mut ft = FuelTank::new(1000.0, 500.0).unwrap();
+        ft.consume(100.0).unwrap();
+        assert_eq!(ft.remaining(), 400.0);
+
+        let res = ft.consume(500.0);
+        assert!(res.is_err());
+        assert_eq!(ft.remaining(), 400.0);
+
+        let remain = ft.consume(-500.0);
+        assert!(remain.is_err());
+
+        ft.consume(400.0).unwrap();
+        assert!(ft.is_empty());
+    }
+}
