@@ -23,11 +23,8 @@ impl FuelTank {
     }
 
     pub fn consume(&mut self, amount: f64) -> Result<(), &'static str> {
-        if !amount.is_finite() || amount < 0.0 {
-            return Err("can't consume negative or infinite amount of fulel");
-        }
-        if amount > self.remaining {
-            return Err("not enought fuel");
+        if !self.can_consume(amount) {
+            return Err("invalid consume request");
         }
 
         self.remaining -= amount;
@@ -45,6 +42,14 @@ impl FuelTank {
     pub fn is_empty(&self) -> bool {
         self.remaining == 0.0
     }
+
+    pub fn can_consume(&self, amount: f64) -> bool {
+        if amount.is_finite() && amount >= 0.0 {
+            return amount <= self.remaining;
+        }
+
+        false
+    }
 }
 
 #[cfg(test)]
@@ -58,6 +63,20 @@ mod tests {
         assert!(FuelTank::new(f64::NAN, 2500.0).is_err());
         assert!(FuelTank::new(0.0, 0.0).is_err());
         assert!(FuelTank::new(1000.0, f64::NAN).is_err());
+    }
+
+    #[test]
+    fn test_fuel_tank_can_consume() {
+        assert!(FuelTank::new(1000.0, 500.0).unwrap().can_consume(100.0));
+        assert!(FuelTank::new(1000.0, 500.0).unwrap().can_consume(500.0));
+        assert!(!FuelTank::new(1000.0, 500.0).unwrap().can_consume(600.0));
+        assert!(!FuelTank::new(1000.0, 500.0).unwrap().can_consume(-600.0));
+        assert!(!FuelTank::new(1000.0, 500.0).unwrap().can_consume(f64::NAN));
+        assert!(
+            !FuelTank::new(1000.0, 500.0)
+                .unwrap()
+                .can_consume(f64::INFINITY)
+        );
     }
 
     #[test]
