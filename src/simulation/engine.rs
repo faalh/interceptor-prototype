@@ -6,6 +6,15 @@ pub struct Engine {
     fuel_flow_rate: f64,
 }
 
+impl Default for Engine {
+    fn default() -> Self {
+        Self {
+            thrust: 10000.0,
+            fuel_flow_rate: 20.0,
+        }
+    }
+}
+
 impl Engine {
     pub fn new(thrust: f64, fuel_flow_rate: f64) -> Result<Self, &'static str> {
         if thrust <= 0.0 || !thrust.is_finite() {
@@ -142,6 +151,13 @@ mod tests {
         }
         println!("a: {a}, b: {b}, diff: {}", (a - b).abs());
         false
+    }
+
+    #[test]
+    fn test_engine_default() {
+        let expected = Engine::new(10000.0, 20.0).unwrap();
+
+        assert_eq!(Engine::default(), expected);
     }
 
     #[test]
@@ -293,5 +309,4 @@ mod tests {
         let burn_time = eng.burn_time_for_delta_v(15000.0, 181.442330).unwrap();
         assert!(approx_eq(burn_time, 228.250000, 1e-5));
     }
-
 }

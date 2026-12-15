@@ -4,12 +4,23 @@ use crate::simulation::fuel_tank::FuelTank;
 
 const MAX_BURN_STEP: f64 = 0.1;
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Clone)]
 pub struct ShipState {
     position: Vec2,
     velocity: Vec2,
     dry_mass: f64,
     fuel_tank: FuelTank,
+}
+
+impl Default for ShipState {
+    fn default() -> Self {
+        Self {
+            position: Vec2::default(),
+            velocity: Vec2::default(),
+            dry_mass: 10000.0,
+            fuel_tank: FuelTank::default(),
+        }
+    }
 }
 
 impl ShipState {
@@ -76,9 +87,17 @@ impl ShipState {
         }
 
         let mut remaining_time = burn_time;
+        let expected_fuel_remain = self.fuel_tank.remaining() - total_fuel;
         while remaining_time > 0.0 {
             let dt = remaining_time.min(MAX_BURN_STEP);
-            let fuel_per_burn = engine.fuel_needed(dt)?;
+            let remaining_fuel = self.fuel_tank.remaining();
+            let allowed_to_consume = remaining_fuel - expected_fuel_remain;
+            let fuel_per_burn = if remaining_time <= MAX_BURN_STEP {
+                allowed_to_consume
+            } else {
+                engine.fuel_needed(dt)?.min(allowed_to_consume)
+            };
+
             self.advance(&force, dt);
             self.fuel_tank.consume(fuel_per_burn)?;
 
@@ -87,14 +106,49 @@ impl ShipState {
 
         Ok(())
     }
+
+    pub fn available_delta_v(&self, engine: &Engine) -> Result<f64, &'static str> {
+        engine.delta_v(self.total_mass(), self.dry_mass)
+    }
+
+    pub fn can_achieve_delta_v(&self, engine: &Engine, delta_v: f64) -> Result<bool, &'static str> {
+        let fuel_needed = engine.fuel_for_delta_v(self.total_mass(), delta_v)?;
+
+        Ok(self.fuel_tank.can_consume(fuel_needed))
+    }
+
+    pub fn position(&self) -> &Vec2 {
+        &self.position
+    }
+
+    pub fn velocity(&self) -> &Vec2 {
+        &self.velocity
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn approx_eq(a: f64, b: f64) -> bool {
-        (a - b).abs() < 1e-9
+    fn approx_eq(a: f64, b: f64, tolerance: f64) -> bool {
+        if (a - b).abs() < tolerance {
+            return true;
+        }
+        println!("a: {a}, b: {b}, diff: {}", (a - b).abs());
+        false
+    }
+
+    #[test]
+    fn test_engine_default() {
+        let expected = ShipState::new(
+            Vec2::default(),
+            Vec2::default(),
+            10000.0,
+            FuelTank::default(),
+        )
+        .unwrap();
+
+        assert_eq!(ShipState::default(), expected);
     }
 
     #[test]
@@ -196,8 +250,8 @@ mod tests {
         assert_eq!(s1.fuel_tank.remaining(), 500.0);
 
         s1.burn_engine(&e1, &Vec2::new(3.0, 4.0), 2.35).unwrap();
-        assert!(approx_eq(s1.fuel_tank.remaining(), 500.0 - 47.0));
-        assert!(approx_eq(s1.total_mass(), 10500.0 - 47.0));
+        assert!(approx_eq(s1.fuel_tank.remaining(), 500.0 - 47.0, 1e-9));
+        assert!(approx_eq(s1.total_mass(), 10500.0 - 47.0, 1e-9));
         assert_ne!(s1.position, Vec2::new(0.0, 0.0));
         assert_ne!(s1.velocity, Vec2::new(10.0, 0.0));
     }
@@ -225,7 +279,164 @@ mod tests {
         println!("Absolute error:    {abs_error:.9} m/s");
         println!("Relative error:    {:.6}%", rel_error * 100.0);
 
-        assert!(rel_error < 0.001, "Relative error is too high: {rel_error}");
+        assert!(
+            rel_error < 0.0001,
+            "Relative error is too high: {rel_error}"
+        );
         assert!((final_mass - 10453.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn test_ship_available_delta_v() {
+        let mut s1 = ShipState::new(
+            Vec2::new(0.0, 0.0),
+            Vec2::new(10.0, 0.0),
+            10000.0,
+            FuelTank::new(1000.0, 0.0).unwrap(),
+        )
+        .unwrap();
+
+        let e1: Engine = Engine::new(10000.0, 20.0).unwrap();
+
+        assert_eq!(s1.available_delta_v(&e1).unwrap(), 0.0);
+
+        s1.fuel_tank = FuelTank::new(100.0, 100.0).unwrap();
+        assert!(approx_eq(
+            s1.available_delta_v(&e1).unwrap(),
+            4.975165,
+            1e-6
+        ));
+
+        s1.fuel_tank = FuelTank::new(1000.0, 500.0).unwrap();
+        assert!(approx_eq(
+            s1.available_delta_v(&e1).unwrap(),
+            24.395082,
+            1e-6
+        ));
+
+        s1.fuel_tank = FuelTank::new(1000.0, 1000.0).unwrap();
+        assert!(approx_eq(
+            s1.available_delta_v(&e1).unwrap(),
+            47.655090,
+            1e-6
+        ));
+
+        s1.fuel_tank = FuelTank::new(10000.0, 10000.0).unwrap();
+        assert!(approx_eq(
+            s1.available_delta_v(&e1).unwrap(),
+            346.573590,
+            1e-6
+        ));
+    }
+
+    #[test]
+    fn test_ship_can_achieve_delta_v() {
+        let mut s1 = ShipState::new(
+            Vec2::new(0.0, 0.0),
+            Vec2::new(10.0, 0.0),
+            10000.0,
+            FuelTank::new(1000.0, 500.0).unwrap(),
+        )
+        .unwrap();
+
+        let e1: Engine = Engine::new(10000.0, 20.0).unwrap();
+
+        assert!(s1.can_achieve_delta_v(&e1, 0.0).unwrap());
+        assert!(s1.can_achieve_delta_v(&e1, 10.0).unwrap());
+        assert!(s1.can_achieve_delta_v(&e1, 20.0).unwrap());
+        assert!(s1.can_achieve_delta_v(&e1, 24.39).unwrap());
+
+        assert!(!s1.can_achieve_delta_v(&e1, 24.40).unwrap());
+        assert!(!s1.can_achieve_delta_v(&e1, 30.00).unwrap());
+        assert!(!s1.can_achieve_delta_v(&e1, 100.00).unwrap());
+
+        assert!(s1.can_achieve_delta_v(&e1, -10.00).is_err());
+        assert!(s1.can_achieve_delta_v(&e1, f64::NAN).is_err());
+        assert!(s1.can_achieve_delta_v(&e1, f64::INFINITY).is_err());
+
+        // empty tank
+        s1.fuel_tank = FuelTank::new(10000.0, 0.0).unwrap();
+        assert!(s1.can_achieve_delta_v(&e1, 0.0).unwrap());
+        assert!(!s1.can_achieve_delta_v(&e1, 10.0).unwrap());
+
+        // mass overflow
+        s1.dry_mass = f64::MAX;
+        s1.fuel_tank = FuelTank::new(f64::MAX, f64::MAX).unwrap();
+        assert!(s1.can_achieve_delta_v(&e1, 0.0).is_err());
+    }
+
+    #[test]
+    fn test_ship_delta_v_budget_after_burn() {
+        let mut s1 = ShipState::new(
+            Vec2::new(0.0, 0.0),
+            Vec2::new(10.0, 0.0),
+            10000.0,
+            FuelTank::new(1000.0, 500.0).unwrap(),
+        )
+        .unwrap();
+
+        let e1: Engine = Engine::new(10000.0, 20.0).unwrap();
+
+        let initial_mass = s1.total_mass();
+        let initial_delta_v_budget = s1.available_delta_v(&e1).unwrap();
+
+        s1.burn_engine(&e1, &Vec2::new(1.0, 0.0), 2.35).unwrap();
+
+        let final_mass = s1.total_mass();
+        let delta_v_spent = e1.delta_v(initial_mass, final_mass).unwrap();
+        let delta_v_budget_left = s1.available_delta_v(&e1).unwrap();
+
+        assert!(approx_eq(final_mass, 10453.0, 1e-6));
+        assert!(delta_v_spent > 0.0);
+        assert!(delta_v_budget_left < initial_delta_v_budget);
+
+        assert!(approx_eq(
+            initial_delta_v_budget,
+            delta_v_spent + delta_v_budget_left,
+            1e-6
+        ));
+    }
+
+    #[test]
+    fn test_ship_burn_all_fuel() {
+        let mut ship = ShipState::new(
+            Vec2::new(0.0, 0.0),
+            Vec2::new(0.0, 0.0),
+            10000.0,
+            FuelTank::new(1000.0, 20.0).unwrap(),
+        )
+        .unwrap();
+
+        let engine = Engine::new(10000.0, 20.0).unwrap();
+
+        let result = ship.burn_engine(&engine, &Vec2::new(1.0, 0.0), 1.0);
+
+        println!("Result: {result:?}");
+        println!("Ship: {ship:#?}");
+
+        assert!(result.is_ok());
+        assert_eq!(ship.fuel_tank.remaining(), 0.0);
+    }
+
+    #[test]
+    fn test_ship_clone() {
+        let s1 = ShipState::new(
+            Vec2::new(0.0, 0.0),
+            Vec2::new(10.0, 0.0),
+            10000.0,
+            FuelTank::new(1000.0, 500.0).unwrap(),
+        )
+        .unwrap();
+
+        let mut s2 = s1.clone();
+
+        assert_eq!(s1, s2);
+
+        s2.fuel_tank.consume(100.0).unwrap();
+
+        assert_eq!(s1.fuel_tank.remaining(), 500.0);
+        assert_eq!(s2.fuel_tank.remaining(), 400.0);
+
+        assert_ne!(s1, s2);
     }
 }

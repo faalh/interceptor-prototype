@@ -1,7 +1,16 @@
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Clone)]
 pub struct FuelTank {
     capacity: f64,
     remaining: f64,
+}
+
+impl Default for FuelTank {
+    fn default() -> Self {
+        Self {
+            capacity: 1000.0,
+            remaining: 500.0,
+        }
+    }
 }
 
 impl FuelTank {
