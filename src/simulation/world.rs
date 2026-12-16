@@ -52,6 +52,7 @@ impl SimulationWorld {
 
 #[cfg(test)]
 mod tests {
+    use crate::simulation::engine::Engine;
     use crate::simulation::fuel_tank::FuelTank;
 
     use super::*;
@@ -84,6 +85,7 @@ mod tests {
                 Vec2::new(10.0, 0.0),
                 10000.0,
                 FuelTank::default(),
+                Engine::default(),
             )
             .unwrap(),
         );
@@ -94,6 +96,7 @@ mod tests {
                 Vec2::new(-5.0, 2.0),
                 10000.0,
                 FuelTank::default(),
+                Engine::default(),
             )
             .unwrap(),
         );
@@ -119,6 +122,7 @@ mod tests {
                 Vec2::new(10.0, 0.0),
                 10000.0,
                 FuelTank::default(),
+                Engine::default(),
             )
             .unwrap(),
         );
@@ -129,6 +133,7 @@ mod tests {
                 Vec2::new(-5.0, 2.0),
                 10000.0,
                 FuelTank::default(),
+                Engine::default(),
             )
             .unwrap(),
         );
@@ -155,6 +160,7 @@ mod tests {
                 Vec2::new(10.0, 0.0),
                 10000.0,
                 FuelTank::default(),
+                Engine::default(),
             )
             .unwrap(),
         );
@@ -190,6 +196,7 @@ mod tests {
             Vec2::new(10.0, 0.0),
             10000.0,
             FuelTank::default(),
+            Engine::default(),
         )
         .unwrap();
 

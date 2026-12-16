@@ -1,6 +1,6 @@
 use crate::math::vec2::Vec2;
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Clone)]
 pub struct Engine {
     thrust: f64,
     fuel_flow_rate: f64,
