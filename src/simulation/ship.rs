@@ -83,12 +83,12 @@ impl ShipState {
         self.dry_mass + self.fuel_tank.remaining()
     }
 
-    fn execute_burn(&mut self,
+    fn execute_burn(
+        &mut self,
         command: &ThrustCommand,
         duration: f64,
         expected_fuel_remain: f64,
-    ) -> Result<(), &'static str>
-    {
+    ) -> Result<(), &'static str> {
         let force = self.engine.force_for_command(command);
         let fuel_flow = self.engine.fuel_flow_for_command(command);
 
@@ -99,7 +99,7 @@ impl ShipState {
             let allowed_to_consume = remaining_fuel - expected_fuel_remain;
             let fuel_per_burn = if remaining_time <= MAX_BURN_STEP {
                 allowed_to_consume
-            } else { 
+            } else {
                 self.engine.fuel_needed(dt)?.min(allowed_to_consume)
             };
 
