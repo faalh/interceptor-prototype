@@ -1,4 +1,5 @@
 use crate::math::vec2::Vec2;
+use crate::simulation::engine_control::ThrustCommand;
 
 #[derive(Debug, PartialEq, Clone)]
 pub struct Engine {
@@ -139,6 +140,21 @@ impl Engine {
 
         Ok(burn_time)
     }
+
+    pub fn force_for_command(&self,
+        command: &ThrustCommand,
+    ) -> Vec2 {
+        let actual_thrust = self.thrust * command.throttle();
+
+        command.direction().scale(actual_thrust)
+    }
+
+    pub fn fuel_flow_for_command(&self,
+        command: &ThrustCommand,
+    ) -> f64 {
+        self.fuel_flow_rate * command.throttle()
+    }
+
 }
 
 #[cfg(test)]
@@ -308,5 +324,23 @@ mod tests {
 
         let burn_time = eng.burn_time_for_delta_v(15000.0, 181.442330).unwrap();
         assert!(approx_eq(burn_time, 228.250000, 1e-5));
+    }
+
+    #[test]
+    fn test_for_commands() {
+        let engine = Engine::new(10000.0, 20.0).unwrap();
+
+        let command = ThrustCommand::new(
+            Vec2::new(3.0, 4.0),
+            0.5,
+        ).unwrap();
+
+        assert_eq!(command.direction(), &Vec2::new(0.6,0.8));
+
+        let force = engine.force_for_command(&command);
+        assert_eq!(force, Vec2::new(3000.0, 4000.0));
+        
+        let fuel_flow = engine.fuel_flow_for_command(&command);
+        assert_eq!(fuel_flow, 10.0)
     }
 }

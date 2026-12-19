@@ -1,6 +1,6 @@
 use crate::math::vec2::Vec2;
 use crate::simulation::engine::Engine;
-use crate::simulation::engine_control::EngineControl;
+use crate::simulation::engine_control::{EngineControl, ThrustCommand};
 use crate::simulation::fuel_tank::FuelTank;
 
 const MAX_BURN_STEP: f64 = 0.1;
@@ -81,6 +81,35 @@ impl ShipState {
 
     pub fn total_mass(&self) -> f64 {
         self.dry_mass + self.fuel_tank.remaining()
+    }
+
+    fn execute_burn(&mut self,
+        command: &ThrustCommand,
+        duration: f64,
+        expected_fuel_remain: f64,
+    ) -> Result<(), &'static str>
+    {
+        let force = self.engine.force_for_command(command);
+        let fuel_flow = self.engine.fuel_flow_for_command(command);
+
+        let mut remaining_time = duration;
+        while remaining_time > 0.0 {
+            let dt = remaining_time.min(MAX_BURN_STEP);
+            let remaining_fuel = self.fuel_tank.remaining();
+            let allowed_to_consume = remaining_fuel - expected_fuel_remain;
+            let fuel_per_burn = if remaining_time <= MAX_BURN_STEP {
+                allowed_to_consume
+            } else { 
+                self.engine.fuel_needed(dt)?.min(allowed_to_consume)
+            };
+
+            self.advance(&force, dt);
+            self.fuel_tank.consume(fuel_per_burn)?;
+
+            remaining_time -= dt;
+        }
+
+        Ok(())
     }
 
     pub fn burn_engine(&mut self, direction: &Vec2, burn_time: f64) -> Result<(), &'static str> {
