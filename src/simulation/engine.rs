@@ -141,20 +141,15 @@ impl Engine {
         Ok(burn_time)
     }
 
-    pub fn force_for_command(&self,
-        command: &ThrustCommand,
-    ) -> Vec2 {
+    pub fn force_for_command(&self, command: &ThrustCommand) -> Vec2 {
         let actual_thrust = self.thrust * command.throttle();
 
         command.direction().scale(actual_thrust)
     }
 
-    pub fn fuel_flow_for_command(&self,
-        command: &ThrustCommand,
-    ) -> f64 {
+    pub fn fuel_flow_for_command(&self, command: &ThrustCommand) -> f64 {
         self.fuel_flow_rate * command.throttle()
     }
-
 }
 
 #[cfg(test)]
@@ -330,16 +325,13 @@ mod tests {
     fn test_for_commands() {
         let engine = Engine::new(10000.0, 20.0).unwrap();
 
-        let command = ThrustCommand::new(
-            Vec2::new(3.0, 4.0),
-            0.5,
-        ).unwrap();
+        let command = ThrustCommand::new(Vec2::new(3.0, 4.0), 0.5).unwrap();
 
-        assert_eq!(command.direction(), &Vec2::new(0.6,0.8));
+        assert_eq!(command.direction(), &Vec2::new(0.6, 0.8));
 
         let force = engine.force_for_command(&command);
         assert_eq!(force, Vec2::new(3000.0, 4000.0));
-        
+
         let fuel_flow = engine.fuel_flow_for_command(&command);
         assert_eq!(fuel_flow, 10.0)
     }
