@@ -1,4 +1,4 @@
-use crate::math::vec2::Vec2;
+use crate::math::vec3::Vec3;
 use crate::simulation::engine_control::ThrustCommand;
 
 #[derive(Debug, PartialEq, Clone)]
@@ -48,7 +48,7 @@ impl Engine {
         Ok(res)
     }
 
-    pub fn force_vector(&self, direction: &Vec2) -> Option<Vec2> {
+    pub fn force_vector(&self, direction: &Vec3) -> Option<Vec3> {
         let norm = direction.normalized()?;
 
         Some(norm.scale(self.thrust))
@@ -141,7 +141,7 @@ impl Engine {
         Ok(burn_time)
     }
 
-    pub fn force_for_command(&self, command: &ThrustCommand) -> Vec2 {
+    pub fn force_for_command(&self, command: &ThrustCommand) -> Vec3 {
         let actual_thrust = self.thrust * command.throttle();
 
         command.direction().scale(actual_thrust)
@@ -181,10 +181,10 @@ mod tests {
         assert_eq!(eng.fuel_needed(10.0).unwrap(), 200.0);
         assert!(eng.fuel_needed(-10.0).is_err());
         assert_eq!(
-            eng.force_vector(&Vec2::new(3.0, 4.0)).unwrap(),
-            Vec2::new(6000.0, 8000.0)
+            eng.force_vector(&Vec3::new(3.0, 4.0, 0.0)).unwrap(),
+            Vec3::new(6000.0, 8000.0, 0.0)
         );
-        assert!(eng.force_vector(&Vec2::new(0.0, 0.0)).is_none())
+        assert!(eng.force_vector(&Vec3::new(0.0, 0.0, 0.0)).is_none())
     }
 
     #[test]
@@ -325,14 +325,33 @@ mod tests {
     fn test_for_commands() {
         let engine = Engine::new(10000.0, 20.0).unwrap();
 
-        let command = ThrustCommand::new(Vec2::new(3.0, 4.0), 0.5).unwrap();
+        let command = ThrustCommand::new(Vec3::new(3.0, 4.0, 0.0), 0.5).unwrap();
 
-        assert_eq!(command.direction(), &Vec2::new(0.6, 0.8));
+        assert_eq!(command.direction(), &Vec3::new(0.6, 0.8, 0.0));
 
         let force = engine.force_for_command(&command);
-        assert_eq!(force, Vec2::new(3000.0, 4000.0));
+        assert_eq!(force, Vec3::new(3000.0, 4000.0, 0.0));
 
         let fuel_flow = engine.fuel_flow_for_command(&command);
         assert_eq!(fuel_flow, 10.0)
+    }
+
+    #[test]
+    fn thrust_in_three_dimensions() {
+        let engine = Engine::new(9000.0, 20.0).unwrap();
+        let direction = Vec3::new(2.0, -2.0, 1.0);
+        assert_eq!(
+            engine.force_vector(&direction),
+            Some(Vec3::new(6000.0, -6000.0, 3000.0))
+        );
+        let command = ThrustCommand::new(direction, 0.5).unwrap();
+        assert_eq!(
+            command.direction(),
+            &Vec3::new(2.0 / 3.0, -2.0 / 3.0, 1.0 / 3.0)
+        );
+        assert_eq!(
+            engine.force_for_command(&command),
+            Vec3::new(3000.0, -3000.0, 1500.0)
+        );
     }
 }

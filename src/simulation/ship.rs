@@ -1,4 +1,4 @@
-use crate::math::vec2::Vec2;
+use crate::math::vec3::Vec3;
 use crate::simulation::engine::Engine;
 use crate::simulation::engine_control::{EngineControl, ThrustCommand};
 use crate::simulation::fuel_tank::FuelTank;
@@ -7,8 +7,8 @@ const MAX_BURN_STEP: f64 = 0.1;
 
 #[derive(Debug, PartialEq, Clone)]
 pub struct ShipState {
-    position: Vec2,
-    velocity: Vec2,
+    position: Vec3,
+    velocity: Vec3,
     dry_mass: f64,
     fuel_tank: FuelTank,
     engine: Engine,
@@ -18,8 +18,8 @@ pub struct ShipState {
 impl Default for ShipState {
     fn default() -> Self {
         Self {
-            position: Vec2::default(),
-            velocity: Vec2::default(),
+            position: Vec3::default(),
+            velocity: Vec3::default(),
             dry_mass: 10000.0,
             fuel_tank: FuelTank::default(),
             engine: Engine::default(),
@@ -30,8 +30,8 @@ impl Default for ShipState {
 
 impl ShipState {
     pub fn new(
-        position: Vec2,
-        velocity: Vec2,
+        position: Vec3,
+        velocity: Vec3,
         dry_mass: f64,
         tank: FuelTank,
         engine: Engine,
@@ -67,7 +67,7 @@ impl ShipState {
         self.engine_control = control;
     }
 
-    pub fn advance(&mut self, force: &Vec2, dt: f64) {
+    pub fn advance(&mut self, force: &Vec3, dt: f64) {
         let acceleration = force.scale(1.0 / self.total_mass());
 
         let displacement = self
@@ -112,7 +112,7 @@ impl ShipState {
         Ok(())
     }
 
-    pub fn burn_engine(&mut self, direction: &Vec2, burn_time: f64) -> Result<(), &'static str> {
+    pub fn burn_engine(&mut self, direction: &Vec3, burn_time: f64) -> Result<(), &'static str> {
         if burn_time == 0.0 {
             return Ok(());
         }
@@ -162,11 +162,11 @@ impl ShipState {
         Ok(self.fuel_tank.can_consume(fuel_needed))
     }
 
-    pub fn position(&self) -> &Vec2 {
+    pub fn position(&self) -> &Vec3 {
         &self.position
     }
 
-    pub fn velocity(&self) -> &Vec2 {
+    pub fn velocity(&self) -> &Vec3 {
         &self.velocity
     }
 }
@@ -185,8 +185,8 @@ mod tests {
 
     fn test_ship() -> ShipState {
         ShipState::new(
-            Vec2::new(0.0, 0.0),
-            Vec2::new(10.0, 0.0),
+            Vec3::new(0.0, 0.0, 0.0),
+            Vec3::new(10.0, 0.0, 0.0),
             10000.0,
             FuelTank::new(1000.0, 500.0).unwrap(),
             Engine::new(10000.0, 20.0).unwrap(),
@@ -197,8 +197,8 @@ mod tests {
     #[test]
     fn test_ship_default() {
         let expected = ShipState::new(
-            Vec2::default(),
-            Vec2::default(),
+            Vec3::default(),
+            Vec3::default(),
             10000.0,
             FuelTank::default(),
             Engine::default(),
@@ -211,8 +211,8 @@ mod tests {
     #[test]
     fn test_ship_advance() {
         let s1 = ShipState::new(
-            Vec2::new(0.0, 0.0),
-            Vec2::new(10.0, 0.0),
+            Vec3::new(0.0, 0.0, 0.0),
+            Vec3::new(10.0, 0.0, 0.0),
             5000.0,
             FuelTank::new(5000.0, 5000.0).unwrap(),
             Engine::default(),
@@ -220,15 +220,15 @@ mod tests {
         assert!(s1.is_ok());
         let mut s1 = s1.unwrap();
 
-        let ftr = Vec2::new(-20000.0, 40000.0);
+        let ftr = Vec3::new(-20000.0, 40000.0, 0.0);
         let dt = 2.0;
         s1.advance(&ftr, dt);
-        assert_eq!(s1.position, Vec2::new(16.0, 8.0));
-        assert_eq!(s1.velocity, Vec2::new(6.0, 8.0));
+        assert_eq!(s1.position, Vec3::new(16.0, 8.0, 0.0));
+        assert_eq!(s1.velocity, Vec3::new(6.0, 8.0, 0.0));
 
         let s1 = ShipState::new(
-            Vec2::new(0.0, 0.0),
-            Vec2::new(10.0, 0.0),
+            Vec3::new(0.0, 0.0, 0.0),
+            Vec3::new(10.0, 0.0, 0.0),
             0.0,
             FuelTank::new(1000.0, 500.0).unwrap(),
             Engine::default(),
@@ -236,8 +236,8 @@ mod tests {
         assert!(s1.is_err());
 
         let s1 = ShipState::new(
-            Vec2::new(0.0, 0.0),
-            Vec2::new(10.0, 0.0),
+            Vec3::new(0.0, 0.0, 0.0),
+            Vec3::new(10.0, 0.0, 0.0),
             f64::INFINITY,
             FuelTank::new(1000.0, 500.0).unwrap(),
             Engine::default(),
@@ -245,8 +245,8 @@ mod tests {
         assert!(s1.is_err());
 
         let s1 = ShipState::new(
-            Vec2::new(0.0, 0.0),
-            Vec2::new(10.0, 0.0),
+            Vec3::new(0.0, 0.0, 0.0),
+            Vec3::new(10.0, 0.0, 0.0),
             f64::NAN,
             FuelTank::new(1000.0, 500.0).unwrap(),
             Engine::default(),
@@ -267,40 +267,40 @@ mod tests {
     fn test_ship_burn_engine() {
         let mut s1 = test_ship();
 
-        assert!(s1.burn_engine(&Vec2::new(0.0, 0.0), 2.0).is_err());
-        assert_eq!(s1.position, Vec2::new(0.0, 0.0));
-        assert_eq!(s1.velocity, Vec2::new(10.0, 0.0));
+        assert!(s1.burn_engine(&Vec3::new(0.0, 0.0, 0.0), 2.0).is_err());
+        assert_eq!(s1.position, Vec3::new(0.0, 0.0, 0.0));
+        assert_eq!(s1.velocity, Vec3::new(10.0, 0.0, 0.0));
         assert_eq!(s1.fuel_tank.remaining(), 500.0);
 
-        assert!(s1.burn_engine(&Vec2::new(3.0, 4.0), 30.35).is_err());
+        assert!(s1.burn_engine(&Vec3::new(3.0, 4.0, 0.0), 30.35).is_err());
 
-        assert_eq!(s1.position, Vec2::new(0.0, 0.0));
-        assert_eq!(s1.velocity, Vec2::new(10.0, 0.0));
+        assert_eq!(s1.position, Vec3::new(0.0, 0.0, 0.0));
+        assert_eq!(s1.velocity, Vec3::new(10.0, 0.0, 0.0));
         assert_eq!(s1.fuel_tank.remaining(), 500.0);
 
-        assert!(s1.burn_engine(&Vec2::new(3.0, 4.0), -10.0).is_err());
+        assert!(s1.burn_engine(&Vec3::new(3.0, 4.0, 0.0), -10.0).is_err());
 
-        assert_eq!(s1.position, Vec2::new(0.0, 0.0));
-        assert_eq!(s1.velocity, Vec2::new(10.0, 0.0));
+        assert_eq!(s1.position, Vec3::new(0.0, 0.0, 0.0));
+        assert_eq!(s1.velocity, Vec3::new(10.0, 0.0, 0.0));
         assert_eq!(s1.fuel_tank.remaining(), 500.0);
 
-        assert!(s1.burn_engine(&Vec2::new(3.0, 4.0), f64::NAN).is_err());
+        assert!(s1.burn_engine(&Vec3::new(3.0, 4.0, 0.0), f64::NAN).is_err());
 
-        assert_eq!(s1.position, Vec2::new(0.0, 0.0));
-        assert_eq!(s1.velocity, Vec2::new(10.0, 0.0));
+        assert_eq!(s1.position, Vec3::new(0.0, 0.0, 0.0));
+        assert_eq!(s1.velocity, Vec3::new(10.0, 0.0, 0.0));
         assert_eq!(s1.fuel_tank.remaining(), 500.0);
 
-        assert!(s1.burn_engine(&Vec2::new(3.0, 4.0), 0.0).is_ok());
+        assert!(s1.burn_engine(&Vec3::new(3.0, 4.0, 0.0), 0.0).is_ok());
 
-        assert_eq!(s1.position, Vec2::new(0.0, 0.0));
-        assert_eq!(s1.velocity, Vec2::new(10.0, 0.0));
+        assert_eq!(s1.position, Vec3::new(0.0, 0.0, 0.0));
+        assert_eq!(s1.velocity, Vec3::new(10.0, 0.0, 0.0));
         assert_eq!(s1.fuel_tank.remaining(), 500.0);
 
-        s1.burn_engine(&Vec2::new(3.0, 4.0), 2.35).unwrap();
+        s1.burn_engine(&Vec3::new(3.0, 4.0, 0.0), 2.35).unwrap();
         assert!(approx_eq(s1.fuel_tank.remaining(), 500.0 - 47.0, 1e-9));
         assert!(approx_eq(s1.total_mass(), 10500.0 - 47.0, 1e-9));
-        assert_ne!(s1.position, Vec2::new(0.0, 0.0));
-        assert_ne!(s1.velocity, Vec2::new(10.0, 0.0));
+        assert_ne!(s1.position, Vec3::new(0.0, 0.0, 0.0));
+        assert_ne!(s1.velocity, Vec3::new(10.0, 0.0, 0.0));
     }
 
     #[test]
@@ -308,7 +308,7 @@ mod tests {
         let mut s1 = test_ship();
 
         let initial_mass = s1.total_mass();
-        s1.burn_engine(&Vec2::new(1.0, 0.0), 2.35).unwrap();
+        s1.burn_engine(&Vec3::new(1.0, 0.0, 0.0), 2.35).unwrap();
         let final_mass = s1.total_mass();
         let delta_v = s1.engine.delta_v(initial_mass, final_mass).unwrap();
         let actual_delta_v = s1.velocity.length() - 10.0;
@@ -384,7 +384,7 @@ mod tests {
         let initial_mass = s1.total_mass();
         let initial_delta_v_budget = s1.available_delta_v().unwrap();
 
-        s1.burn_engine(&Vec2::new(1.0, 0.0), 2.35).unwrap();
+        s1.burn_engine(&Vec3::new(1.0, 0.0, 0.0), 2.35).unwrap();
 
         let final_mass = s1.total_mass();
         let delta_v_spent = s1.engine().delta_v(initial_mass, final_mass).unwrap();
@@ -409,7 +409,7 @@ mod tests {
             ..test_ship()
         };
 
-        let result = ship.burn_engine(&Vec2::new(1.0, 0.0), 1.0);
+        let result = ship.burn_engine(&Vec3::new(1.0, 0.0, 0.0), 1.0);
 
         println!("Result: {result:?}");
         println!("Ship: {ship:#?}");
@@ -432,5 +432,21 @@ mod tests {
         assert_eq!(s2.fuel_tank.remaining(), 400.0);
 
         assert_ne!(s1, s2);
+    }
+
+    #[test]
+    fn advance_along_z() {
+        let mut ship = ShipState::new(
+            Vec3::default(),
+            Vec3::new(0.0, 0.0, 2.0),
+            900.0,
+            FuelTank::new(100.0, 100.0).unwrap(),
+            Engine::default(),
+        )
+        .unwrap();
+        ship.advance(&Vec3::new(0.0, 0.0, 3000.0), 2.0);
+        assert_eq!(ship.position(), &Vec3::new(0.0, 0.0, 10.0));
+        assert_eq!(ship.velocity(), &Vec3::new(0.0, 0.0, 8.0));
+        assert_eq!(ship.total_mass(), 1000.0);
     }
 }
