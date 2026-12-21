@@ -1,7 +1,7 @@
-use intercept_prototype::math::vec2::Vec2;
+use intercept_prototype::math::vec3::Vec3;
 
 fn main() {
-    let position = Vec2::new(1000.0, 500.0);
+    let position = Vec3::new(1000.0, 500.0, 0.0);
     println!("{position:?}");
     println!("Length: {}", position.length());
 }

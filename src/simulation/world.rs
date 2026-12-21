@@ -1,4 +1,4 @@
-use crate::math::vec2::Vec2;
+use crate::math::vec3::Vec3;
 use crate::simulation::ship::ShipState;
 
 #[derive(Debug, Default)]
@@ -38,7 +38,7 @@ impl SimulationWorld {
             return Err("simulation time overflow");
         }
 
-        let zero_force = Vec2::default();
+        let zero_force = Vec3::default();
 
         for ship in &mut self.ships {
             ship.advance(&zero_force, dt);
@@ -81,8 +81,8 @@ mod tests {
         let mut w1 = SimulationWorld::default();
         w1.add_ship(
             ShipState::new(
-                Vec2::default(),
-                Vec2::new(10.0, 0.0),
+                Vec3::default(),
+                Vec3::new(10.0, 0.0, 0.0),
                 10000.0,
                 FuelTank::default(),
                 Engine::default(),
@@ -92,8 +92,8 @@ mod tests {
 
         w1.add_ship(
             ShipState::new(
-                Vec2::new(100.0, 50.0),
-                Vec2::new(-5.0, 2.0),
+                Vec3::new(100.0, 50.0, 0.0),
+                Vec3::new(-5.0, 2.0, 0.0),
                 10000.0,
                 FuelTank::default(),
                 Engine::default(),
@@ -105,10 +105,10 @@ mod tests {
 
         assert_eq!(w1.time(), 1.0);
         assert_eq!(w1.ship_count(), 2);
-        assert_eq!(w1.ships()[0].position(), &Vec2::new(10.0, 0.0));
-        assert_eq!(w1.ships()[0].velocity(), &Vec2::new(10.0, 0.0));
-        assert_eq!(w1.ships()[1].position(), &Vec2::new(95.0, 52.0));
-        assert_eq!(w1.ships()[1].velocity(), &Vec2::new(-5.0, 2.0));
+        assert_eq!(w1.ships()[0].position(), &Vec3::new(10.0, 0.0, 0.0));
+        assert_eq!(w1.ships()[0].velocity(), &Vec3::new(10.0, 0.0, 0.0));
+        assert_eq!(w1.ships()[1].position(), &Vec3::new(95.0, 52.0, 0.0));
+        assert_eq!(w1.ships()[1].velocity(), &Vec3::new(-5.0, 2.0, 0.0));
         assert_eq!(w1.ships()[0].total_mass(), 10500.0);
         assert_eq!(w1.ships()[1].total_mass(), 10500.0);
     }
@@ -118,8 +118,8 @@ mod tests {
         let mut w1 = SimulationWorld::default();
         w1.add_ship(
             ShipState::new(
-                Vec2::default(),
-                Vec2::new(10.0, 0.0),
+                Vec3::default(),
+                Vec3::new(10.0, 0.0, 0.0),
                 10000.0,
                 FuelTank::default(),
                 Engine::default(),
@@ -129,8 +129,8 @@ mod tests {
 
         w1.add_ship(
             ShipState::new(
-                Vec2::new(100.0, 50.0),
-                Vec2::new(-5.0, 2.0),
+                Vec3::new(100.0, 50.0, 0.0),
+                Vec3::new(-5.0, 2.0, 0.0),
                 10000.0,
                 FuelTank::default(),
                 Engine::default(),
@@ -143,10 +143,10 @@ mod tests {
 
         assert_eq!(w1.time(), 3.0);
         assert_eq!(w1.ship_count(), 2);
-        assert_eq!(w1.ships()[0].position(), &Vec2::new(30.0, 0.0));
-        assert_eq!(w1.ships()[0].velocity(), &Vec2::new(10.0, 0.0));
-        assert_eq!(w1.ships()[1].position(), &Vec2::new(85.0, 56.0));
-        assert_eq!(w1.ships()[1].velocity(), &Vec2::new(-5.0, 2.0));
+        assert_eq!(w1.ships()[0].position(), &Vec3::new(30.0, 0.0, 0.0));
+        assert_eq!(w1.ships()[0].velocity(), &Vec3::new(10.0, 0.0, 0.0));
+        assert_eq!(w1.ships()[1].position(), &Vec3::new(85.0, 56.0, 0.0));
+        assert_eq!(w1.ships()[1].velocity(), &Vec3::new(-5.0, 2.0, 0.0));
         assert_eq!(w1.ships()[0].total_mass(), 10500.0);
         assert_eq!(w1.ships()[1].total_mass(), 10500.0);
     }
@@ -156,8 +156,8 @@ mod tests {
         let mut w1 = SimulationWorld::default();
         w1.add_ship(
             ShipState::new(
-                Vec2::default(),
-                Vec2::new(10.0, 0.0),
+                Vec3::default(),
+                Vec3::new(10.0, 0.0, 0.0),
                 10000.0,
                 FuelTank::default(),
                 Engine::default(),
@@ -171,8 +171,8 @@ mod tests {
 
         assert_eq!(w1.time(), 0.0);
         assert_eq!(w1.ship_count(), 1);
-        assert_eq!(w1.ships()[0].position(), &Vec2::default());
-        assert_eq!(w1.ships()[0].velocity(), &Vec2::new(10.0, 0.0));
+        assert_eq!(w1.ships()[0].position(), &Vec3::default());
+        assert_eq!(w1.ships()[0].velocity(), &Vec3::new(10.0, 0.0, 0.0));
         assert_eq!(w1.ships()[0].total_mass(), 10500.0);
     }
 
@@ -192,8 +192,8 @@ mod tests {
         let mut w1 = SimulationWorld::default();
 
         let s1 = ShipState::new(
-            Vec2::default(),
-            Vec2::new(10.0, 0.0),
+            Vec3::default(),
+            Vec3::new(10.0, 0.0, 0.0),
             10000.0,
             FuelTank::default(),
             Engine::default(),
