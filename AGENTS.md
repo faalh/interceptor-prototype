@@ -38,7 +38,7 @@ Do not remove tests, weaken assertions, change expected values just to pass, or 
 
 ## Comments and documentation
 
-Write new code comments, Rustdoc, technical documentation, commits and PRs in English. Preserve the language of existing prose when making a small correction. Follow the owner's requested language for conversation.
+Write new code comments, Rustdoc, technical documentation (including review drafts, ADRs, specifications, context snapshots and agent tasks), commits and PRs in English. Preserve the language of existing prose when making a small correction. Follow the owner's requested language for conversation.
 
 Document shared conventions once. Explain exceptions and ambiguities locally. Mention units only for deviations or ambiguous representations. Prefer clear identifiers where practical.
 
